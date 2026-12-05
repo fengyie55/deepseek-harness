@@ -1,5 +1,5 @@
 /** Recorded evidence and display selections for interactive answers. */
-import type { ToolCallId } from '@deepseek-ai/dsh-llm/brand'
+import type { ToolCallId } from '@deepseek-ai/dsh-llm'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 
 /** One bounded, successful JSON result available to the calling session. */
