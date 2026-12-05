@@ -9,6 +9,7 @@ import type { AnswerSources } from '../src/types.ts'
 import { Context } from '@deepseek-ai/cordis'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import * as InteractiveAnswerPlugin from '../src/index.ts'
 
@@ -112,16 +113,17 @@ describe('interactive evidence', () => {
   it('removes tool and projection registrations when the plugin unloads', async () => {
     const ctx = new Context()
     try {
-      await ctx.plugin(SystemPrompt)
-      await ctx.plugin(ToolRuntime)
-      await ctx.plugin(SessionProjectionRegistry)
+      await ctx.plugin(SessionProjectionRegistry).await()
+      await ctx.plugin(SystemPrompt).await()
+      await ctx.plugin(ToolRuntime).await()
+      ctx.tools.setRoot(new NativeToolRegistry())
       const fiber = ctx.plugin(InteractiveAnswerPlugin, InteractiveAnswerPlugin.Config({ sourceTools: ['query'] }))
-      await fiber
+      await fiber.await()
       const session = Session.create(SessionId('interactive-disposal'))
       expect(ctx.sessionProjections.stateOf(session, 'interactiveAnswerSources')).toEqual({ pending: [], settled: [] })
-      expect(ctx.tools.schemas().some(tool => tool.name === 'interactive_answer')).toBe(true)
+      expect(ctx.tools.getAll().some(tool => tool.name === 'interactive_answer')).toBe(true)
       await fiber.dispose()
-      expect(ctx.tools.schemas().some(tool => tool.name === 'interactive_answer')).toBe(false)
+      expect(ctx.tools.getAll().some(tool => tool.name === 'interactive_answer')).toBe(false)
       expect(ctx.sessionProjections.stateOf(session, 'interactiveAnswerSources')).toBeUndefined()
     } finally {
       await ctx.fiber.dispose()
